@@ -4,8 +4,26 @@
 g_logger.info('Startup done :]')
 g_logger.debug("----- STEP 1 -----")
 g_logger.info('OTClient Map Generator version: 5.1')
-g_logger.info("prepare client to generate graphics, EXECUTE:")
-g_logger.debug("prepareClient(1076, '/things/1076/items.otb', '/map.otbm', 8, 5)")
+
+-- AUTO-EXECUTE: Preparar cliente automaticamente após 3 segundos
+local autoExecute = os.getenv("AUTO_GENERATE_TILES")
+if autoExecute == "1" then
+    g_logger.info("=== MODO AUTOMÁTICO ATIVADO ===")
+    scheduleEvent(function()
+        g_logger.info("Preparando cliente automaticamente...")
+        prepareClient(772, '', '/map.otbm', 8, 5)
+        
+        -- Aguardar preparação e gerar mapa
+        scheduleEvent(function()
+            g_logger.info("Iniciando geração automática do mapa...")
+            generateMap('all', 30)
+            g_logger.info("Geração iniciada! Verifique o progresso.")
+        end, 30000) -- 30 segundos para preparação
+    end, 3000) -- 3 segundos após startup
+else
+    g_logger.info("prepare client to generate graphics, EXECUTE:")
+    g_logger.debug("prepareClient(1076, '/things/1076/items.otb', '/map.otbm', 8, 5)")
+end
 g_logger.info("'1076' - client version, OTC will load client .spr and .dat from folder 'data/things/1076'")
 g_logger.info("'/things/1076/items.otb' - OTB file [from OTS /data/items/ folder], OTC will load from file 'data/things/1076/items.otb'")
 g_logger.info("'/map.otbm' - MAP file [from OTS /data/world/ folder], OTC will load from file 'data/map.otbm'")

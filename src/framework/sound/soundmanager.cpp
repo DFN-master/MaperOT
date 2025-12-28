@@ -37,21 +37,56 @@ SoundManager g_sounds;
 
 void SoundManager::init()
 {
-    m_device = alcOpenDevice(NULL);
-    if(!m_device) {
-        g_logger.error("unable to open audio device");
-        return;
-    }
+    try {
+        // Tentar usar dispositivo null do OpenAL para evitar crash
+        const ALCchar* nullDevice = "null";
+        m_device = alcOpenDevice(nullDevice);
+        if(!m_device) {
+            // Se null não funcionar, tentar default
+            m_device = alcOpenDevice(NULL);
+        }
+        
+        if(!m_device) {
+            g_logger.warning("unable to open audio device - continuing without sound");
+            m_audioEnabled = false;
+            m_device = nullptr;
+            m_context = nullptr;
+            return;
+        }
 
-    m_context = alcCreateContext(m_device, NULL);
-    if(!m_context) {
-        g_logger.error(stdext::format("unable to create audio context: %s", alcGetString(m_device, alcGetError(m_device))));
-        return;
-    }
+        m_context = alcCreateContext(m_device, NULL);
+        if(!m_context) {
+            g_logger.warning(stdext::format("unable to create audio context - continuing without sound"));
+            if(m_device) {
+                alcCloseDevice(m_device);
+            }
+            m_device = nullptr;
+            m_audioEnabled = false;
+            m_context = nullptr;
+            return;
+        }
 
-    if(alcMakeContextCurrent(m_context) != ALC_TRUE) {
-        g_logger.error(stdext::format("unable to make context current: %s", alcGetString(m_device, alcGetError(m_device))));
-        return;
+        if(alcMakeContextCurrent(m_context) != ALC_TRUE) {
+            g_logger.warning("unable to make context current - continuing without sound");
+            if(m_context) {
+                alcDestroyContext(m_context);
+            }
+            m_context = nullptr;
+            if(m_device) {
+                alcCloseDevice(m_device);
+            }
+            m_device = nullptr;
+            m_audioEnabled = false;
+            return;
+        }
+        
+        m_audioEnabled = true;
+    } catch(...) {
+        // Capturar qualquer exceção do OpenAL
+        g_logger.warning("Exception during sound initialization - continuing without sound");
+        m_audioEnabled = false;
+        m_device = nullptr;
+        m_context = nullptr;
     }
 }
 
